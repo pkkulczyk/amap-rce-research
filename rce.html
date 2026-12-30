@@ -36,11 +36,7 @@ window.addEventListener('load', function() {
   report('payloadPath', payloadPath);
   report('uniInterface', typeof uniInterface);
   setTimeout(function() {
-    var anchor = document.createElement('a');
-    anchor.href = payloadUrl;
-    anchor.download = 'payload.pdf';
-    document.body.appendChild(anchor);
-    anchor.click();
+    window.location.href = payloadUrl;
     var attempts = 0;
     var timer = setInterval(function() {
       attempts++;
